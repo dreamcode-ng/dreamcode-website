@@ -13,7 +13,7 @@ import React from "react";
  *  - addressCountry (string): Country code. Default "BO".
  *  - addressLocality (string): City. Default "Santa Cruz".
  *  - latitude/longitude (number): Geo coordinates.
- *  - openingHours (string[]): e.g. ["Mo-Fr 09:00-18:00"]
+ *  - openingHours (string[]): e.g. ["Mo-Fr 08:00-18:00"]
  *  - priceRange (string): e.g. "$$"
  */
 export default function ProfessionalService({
