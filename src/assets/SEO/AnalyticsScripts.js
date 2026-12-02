@@ -62,6 +62,16 @@ const AnalyticsScripts = () => {
           `,
         }}
       />
+
+      {/* Metricool Tracker */}
+      <Script
+        id="metricool-tracker"
+        strategy="afterInteractive"
+        src="https://tracker.metricool.com/resources/be.js"
+        onLoad={() => {
+          window.beTracker.t({ hash: "1383e59c3327956f39c5068660123ff2" });
+        }}
+      />
     </>
   );
 };
