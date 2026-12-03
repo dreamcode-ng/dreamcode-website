@@ -5,7 +5,7 @@
 const { i18n } = require('./next-i18next.config');
 
 const csp = [
-  "default-src 'self'",
+  "default-src 'self' https://www.google.com",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
