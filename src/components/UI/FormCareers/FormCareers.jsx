@@ -23,11 +23,12 @@ function Form ({ noTitle }) {
         console.log("Captcha value:", value);
     }
       const sendEmail = (event) => {
-
         event.preventDefault();
 
+        const target = event.target;
+
         if(recaptchaValid) {
-            emailjs.sendForm('service_gmail', 'template_careers', event.target, 'user_DK3x36R2nsn4W5NwGBIou')
+            emailjs.sendForm('service_gmail', 'template_careers', target, 'user_DK3x36R2nsn4W5NwGBIou')
 
             .then((result) => {
                 swal({
@@ -40,7 +41,7 @@ function Form ({ noTitle }) {
             });
 
             setTimeout(function() {
-                event.target.reset(); 
+                target.reset(); 
             }, 2000);
 
         } else {

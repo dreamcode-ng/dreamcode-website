@@ -16,8 +16,10 @@ function Form ( { noTitle }) {
       const form = useRef();
       const sendEmail = (e) => {
         e.preventDefault();
-  
-        emailjs.sendForm('service_gmail', 'template_dreamcode', e.target, 'user_DK3x36R2nsn4W5NwGBIou')
+
+        const target = e.target;
+
+        emailjs.sendForm('service_gmail', 'template_dreamcode', target, 'user_DK3x36R2nsn4W5NwGBIou')
           .then((result) => {
               
               swal({
@@ -33,10 +35,10 @@ function Form ( { noTitle }) {
           });
   
           setTimeout(function() {
-              e.target.reset(); // Resetea el formulario después de 3 segundos (3000 milisegundos)
+              target.reset(); // Resetea el formulario después de 3 segundos (3000 milisegundos)
             }, 2000);
-        
-        
+      
+  
       };
   
       // ReCAPTCHA

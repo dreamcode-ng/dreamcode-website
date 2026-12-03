@@ -1,6 +1,8 @@
 // src/components/SEO/AnalyticsScripts.js
 import React from 'react';
 import Script from 'next/script';
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 const AnalyticsScripts = () => {
   return (
@@ -54,7 +56,12 @@ const AnalyticsScripts = () => {
               o.async=!0,
               o.defer=!0,
               o.onload=function(){
-                window.trackingFunctions.onLoad({appId:"66549e0374e97d01ec2ddf69"})
+                if(window.trackingFunctions){
+                  window.trackingFunctions.onLoad({appId:"66549e0374e97d01ec2ddf69"})
+                }
+              };
+              o.onerror=function(){
+                // Third-party tracker unavailable — silently ignore (ad blockers, network, or domain downtime)
               };
               document.head.appendChild(o)
             }
@@ -69,9 +76,19 @@ const AnalyticsScripts = () => {
         strategy="afterInteractive"
         src="https://tracker.metricool.com/resources/be.js"
         onLoad={() => {
-          window.beTracker.t({ hash: "1383e59c3327956f39c5068660123ff2" });
+          if(window.beTracker){
+            window.beTracker.t({ hash: "1383e59c3327956f39c5068660123ff2" });
+          }
+        }}
+        onError={() => {
+          // Third-party tracker unavailable — silently ignore (ad blockers, network, or domain downtime)
         }}
       />
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
+      {/* Vercel Speed Insights */}
+      <SpeedInsights />
     </>
   );
 };
