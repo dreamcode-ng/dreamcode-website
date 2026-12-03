@@ -64,7 +64,6 @@ class MyDocument extends Document {
     return (
       <Html lang={this.props.locale}>
         <Head>
-          <script async src="https://www.googletagmanager.com/gtag/js?id=G-TVBBE1WWWG"></script>
           <link rel="icon" href="/favicon.ico" />
           <meta name="facebook-domain-verify" content="4ubb0vjvqvj5b7ip20nza7qsgfuka3" />
           <meta name="robots" content="index,follow" />
