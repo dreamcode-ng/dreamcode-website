@@ -4,7 +4,7 @@ meta_description: The use of the cloud is expanding and demanding throughout the
 title: Types of cloud applications, how to benefit from them.
 read: 3min
 date: January 5, 2022
-url: types-of-cloud-applications-how-to-benefit-from-them
+url: types-of-applications-in-the-cloud
 category: innovation
 imglink: types-of-applications-in-the-cloud.jpg
 ---

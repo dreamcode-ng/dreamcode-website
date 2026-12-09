@@ -1,231 +1,125 @@
-const path = require("path")
-const fs = require("fs")
-const { post } = require("jquery")
+"use strict";
 
-const dirPathEN = path.join(__dirname, "../src/assets/posts/en")
-const dirPathES = path.join(__dirname, "../src/assets/posts/es")
+const path = require("node:path");
+const fs = require("node:fs/promises");
 
-let postlistES = []
-let postlistEN = []
+const POSTS_ROOT = path.join(__dirname, "..", "src", "assets", "posts");
 
-let sizeEn;
-let sizeEs;
+// A single config drives both locales, so the pipeline is defined once.
+const LOCALES = [
+  { locale: "es", input: path.join(POSTS_ROOT, "es"), output: path.join(POSTS_ROOT, "postsEs.json") },
+  { locale: "en", input: path.join(POSTS_ROOT, "en"), output: path.join(POSTS_ROOT, "postsEn.json") },
+];
 
-let urlsEn;
-let urlsEs;
+// Insertion order is preserved by Object.fromEntries and matches the existing JSON shape.
+const FALLBACKS = {
+  title: "No title given",
+  metaTitle: "No metaTitle given",
+  meta_description: "No meta_description given",
+  read: "No read given",
+  date: "No date given",
+  url: "No url given",
+  imglink: "No imglink given",
+  category: "No category given",
+};
 
-//--------------------------Articulos en Ingles--------------------------//
+const FRONT_MATTER_FENCE = /^---\s*$/;
 
-const getPostsEN = (callback) => {
-    fs.readdir(dirPathEN, (err, files) => {
-        if (err) {
-            return console.log("Failed to list contents of directory: " + err)
-        }
+// Data problems are collected instead of thrown, so one bad file does not
+// block the whole export; the run still fails loudly at the end.
+const problems = [];
 
-const archivos = files.filter(file => fs.statSync(path.join(dirPathEN, file)).isFile());
-    // Cuenta el número de archivos
-    const cantidadArchivos = archivos.length;
-    console.log('archivos EN: ',cantidadArchivos);
+const reportProblem = (message) => {
+  problems.push(message);
+  console.warn(`[warn] ${message}`);
+};
 
-        files.forEach((file, i) => {
+/**
+ * Parse front-matter + body.
+ * Splits on the FIRST colon only, so values may legitimately contain ": "
+ * (the previous line.split(": ")[1] silently truncated them).
+ */
+const parsePost = (raw, file) => {
+  const lines = raw.split(/\r?\n/);
+  const fences = lines.reduce((acc, line, i) => (FRONT_MATTER_FENCE.test(line) ? [...acc, i] : acc), []);
 
-            let obj = {}
-            let post
-            fs.readFile(`${dirPathEN}/${file}`, "utf8", (err, contents) => {
-                const getMetadataIndices = (acc, elem, i) => {
-                    if (/^---/.test(elem)) {
-                        acc.push(i)
-                    }
-                    return acc
-                }
-                const parseMetadata = ({lines, metadataIndices}) => {
-                    if (metadataIndices.length > 0) {
-                        let metadata = lines.slice(metadataIndices[0] + 1, metadataIndices[1])
-                        metadata.forEach(line => {
-                            obj[line.split(": ")[0]] = line.split(": ")[1]
-                        })
-                        return obj
-                    }
-                }
-                const parseContent = ({lines, metadataIndices}) => {
-                    if (metadataIndices.length > 0) {
-                        lines = lines.slice(metadataIndices[1] + 1, lines.length)
-                    }
-                    return lines.join("\n")
-                }
-                const lines = contents.split("\n")
-                const metadataIndices = lines.reduce(getMetadataIndices, [])
-                const metadata = parseMetadata({lines, metadataIndices})
-                const content = parseContent({lines, metadataIndices})
-                const date = new Date(metadata.date)
-                const timestamp = date.getTime() / 1000
+  if (fences.length < 2) {
+    throw new Error(`${file}: missing or unterminated front-matter (expected two "---" fences)`);
+  }
 
-                post = {
-                    id: timestamp,
-                    title: metadata.title ? metadata.title : "No title given",
-                    metaTitle: metadata.metaTitle ? metadata.metaTitle : "No metaTitle given",
-                    meta_description: metadata.meta_description ? metadata.meta_description : "No meta_description given",
-                    read: metadata.read ? metadata.read : "No read given",
-                    date: metadata.date ? metadata.date : "No date given",
-                    url: metadata.url ? metadata.url : "No url given",
-                    imglink: metadata.imglink ? metadata.imglink : "No imglink given",
-                    category: metadata.category ? metadata.category : "No category given",
-                    content: content ? content : "No content given",
-                }
+  const fields = {};
+  for (const line of lines.slice(fences[0] + 1, fences[1])) {
+    const separator = line.indexOf(":");
+    if (separator === -1) {
+      reportProblem(`${file}: front-matter line without "key:" ignored -> ${JSON.stringify(line)}`);
+      continue;
+    }
+    fields[line.slice(0, separator).trim()] = line.slice(separator + 1).trim();
+  }
 
-    //console.log("<url><loc>http://www.dreamcodesoft.com/blog/" + post.url + "</loc><lastmod>2022-06-28T09:41:04+01:00</lastmod><priority>0.6</priority></url>")
-    //console.log("<url><loc>http://www.dreamcodesoft.com/blog/" + post.url + "</loc><lastmod>2022-06-28T09:41:04+01:00</lastmod><priority>0.6</priority></url>")        
-    //console.log("EN - fecha: " + post.date + " Id: " + post.id  +  " Url: " + post.url)
+  const timestamp = new Date(fields.date ?? "").getTime() / 1000;
+  if (Number.isNaN(timestamp)) {
+    reportProblem(`${file}: unparsable date "${fields.date}" -> post kept, ordered by url`);
+  }
 
+  const content = lines.slice(fences[1] + 1).join("\n");
 
-/*
-console.log( "<url><loc>https://www.dreamcodesoft.com/blog/" + 
-post.url + "</loc><xhtml:link rel='alternate' hreflang='en' href='https://www.dreamcodesoft.com/en/blog/" + 
-post.url + "' /><xhtml:link rel='alternate' hreflang='es' href='https://www.dreamcodesoft.com/es/blog/" + 
-post.url + "' /><xhtml:link rel='alternate' hreflang='es' href='https://www.dreamcodesoft.com/blog/" + 
-post.url + "' /></url><url><loc>https://www.dreamcodesoft.com/es/blog/" + 
-post.url + "</loc><xhtml:link rel='alternate' hreflang='en' href='https://www.dreamcodesoft.com/en/blog/" + 
-post.url + "' /><xhtml:link rel='alternate' hreflang='es' href='https://www.dreamcodesoft.com/es/blog/" + 
-post.url + "' /><xhtml:link rel='alternate' hreflang='es' href='https://www.dreamcodesoft.com/blog/" + 
-post.url + "' /></url><url><loc>https://www.dreamcodesoft.com/en/blog/" + 
-post.url + "</loc><xhtml:link rel='alternate' hreflang='en' href='https://www.dreamcodesoft.com/en/blog/" + 
-post.url + "' /><xhtml:link rel='alternate' hreflang='es' href='https://www.dreamcodesoft.com/es/blog/" + 
-post.url + "' /><xhtml:link rel='alternate' hreflang='es' href='https://www.dreamcodesoft.com/blog/" + 
-post.url + "' /></url>")*/
+  return {
+    id: timestamp,
+    ...Object.fromEntries(
+      Object.entries(FALLBACKS).map(([key, fallback]) => [key, fields[key] || fallback])
+    ),
+    content: content || "No content given",
+  };
+};
 
+const buildLocale = async ({ locale, input, output }) => {
+  // withFileTypes replaces the statSync filter; restricting to .md keeps
+  // directories and stray files out of the read loop entirely.
+  const entries = await fs.readdir(input, { withFileTypes: true });
+  const files = entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+    .map((entry) => entry.name)
+    .sort();
 
-                postlistEN.push(post)
-                if (i === files.length - 1) {
-                    //Orden de los post segun la fecha de creación
-                    const sortedList = postlistEN.sort ((a, b) => {
-                        return a.id < b.id ? 1 : -1
-                    })
+  // Every read is awaited before anything is written, so the export no longer
+  // depends on which callback happens to finish last (the old race condition).
+  const posts = (
+    await Promise.all(
+      files.map(async (file) => parsePost(await fs.readFile(path.join(input, file), "utf8"), file))
+    )
+  ).sort((a, b) => b.id - a.id || a.url.localeCompare(b.url)); // stable tie-break
 
-                    sizeEn = sortedList.length; // Guarda el tamaño de sortedList en la variable sizeEs
+  // Temp file + rename so an interrupted run cannot leave a truncated artifact.
+  const temp = `${output}.tmp`;
+  await fs.writeFile(temp, `${JSON.stringify(posts)}\n`, "utf8");
+  await fs.rename(temp, output);
 
-                    urlsEn = sortedList.map(post => post.url); // Guarda las urls de la lista
-                    
-                    
-                    //Crea el archivo json
-                    let data = JSON.stringify(sortedList)
-                    fs.writeFileSync("src/assets/posts/postsEn.json", data)
-   
-                    console.log('Post EN: ', sizeEn);
-                    callback();
-                }   
-                
-            })
-        })
-    })
-    return 
-}
+  console.log(`[${locale}] ${posts.length} posts -> ${path.relative(POSTS_ROOT, output)}`);
+  return posts;
+};
 
+const urlSet = (posts) => posts.map(({ url }) => url).sort().join("\n");
 
-//--------------------------Articulos en Español--------------------------//
+const main = async () => {
+  // Locales are independent, so they run concurrently instead of nested callbacks.
+  const [es, en] = await Promise.all(LOCALES.map(buildLocale));
 
-const getPostsES = (callback) => {
+  // Compare URL sets, not just lengths: equal counts can still hide slug drift.
+  if (urlSet(es) !== urlSet(en)) {
+    reportProblem(`locale drift: es=${es.length} en=${en.length} (url sets differ)`);
+  }
 
-   
-    fs.readdir(dirPathES, (error, files) => {
-        if (error) {
-            return console.log("Failed to list contents of directory: " + error)
-        }
+  if (problems.length > 0) {
+    console.error(`[error] ${problems.length} problem(s) found; fix them and re-run "npm run server"`);
+    process.exitCode = 1;
+    return;
+  }
 
-        const archivos = files.filter(file => fs.statSync(path.join(dirPathES, file)).isFile());
-    // Cuenta el número de archivos
-    const cantidadArchivos = archivos.length;
-    console.log('archivos ES: ',cantidadArchivos);
+  console.log(`[ok] locales in sync: ${en.length} posts each`);
+};
 
-        files.forEach((file, i) => {
-
-            let obj = {}
-            let post;
-            fs.readFile(`${dirPathES}/${file}`, "utf8", (err, contents) => {
-
-                const getMetadataIndices = (acc, elem, i) => {
-                    if (/^---/.test(elem)) {
-                        acc.push(i)
-                    }
-                    return acc
-                }
-
-                const parseMetadata = ({lines, metadataIndices}) => {
-                    if (metadataIndices.length > 0) {
-                        let metadata = lines.slice(metadataIndices[0] + 1, metadataIndices[1])
-                        metadata.forEach(line => {
-                            obj[line.split(": ")[0]] = line.split(": ")[1]
-                        })
-                        return obj
-                    }
-                }
-
-                const parseContent = ({lines, metadataIndices}) => {
-                    if (metadataIndices.length > 0) {
-                        lines = lines.slice(metadataIndices[1] + 1, lines.length)
-                    }
-                    return lines.join("\n")
-                }
-
-                const lines = contents.split("\n")
-                const metadataIndices = lines.reduce(getMetadataIndices, [])
-                const metadata = parseMetadata({lines, metadataIndices})
-                const content = parseContent({lines, metadataIndices})
-                const date = new Date(metadata.date)
-                const timestamp = date.getTime() / 1000
-
-                post = {
-                    id: timestamp,
-                    title: metadata.title ? metadata.title : "No title given",
-                    metaTitle: metadata.metaTitle ? metadata.metaTitle : "No metaTitle given",
-                    meta_description: metadata.meta_description ? metadata.meta_description : "No meta_description given",
-                    read: metadata.read ? metadata.read : "No read given",
-                    date: metadata.date ? metadata.date : "No date given",
-                    url: metadata.url ? metadata.url : "No url given",
-                    imglink: metadata.imglink ? metadata.imglink : "No imglink given",
-                    category: metadata.category ? metadata.category : "No category given",
-                    content: content ? content : "No content given",
-                }
-    
-                //console.log("ES - Id: " + post.id  +  " Url: " + post.url)
-                
-                //console.log("<url><loc>http://www.dreamcodesoft.com/" + post.url + "/</loc><lastmod>2021-12-24T09:41:04+01:00</lastmod><priority>0.6</priority></url>")
-
-                postlistES.push(post)
-                if (i === files.length - 1) {
-                    //Orden de los post segun la fecha de creación
-                    const sortedList = postlistES.sort ((a, b) => {
-                        return a.id < b.id ? 1 : -1
-                    })
-
-                    sizeEs = sortedList.length; // Guarda el tamaño de sortedList en la variable sizeEs
-                    urlsEs = sortedList.map(post => post.url); // Guarda las urls de la lista
-                    
-                    //Crea el archivo json
-                    let data = JSON.stringify(sortedList)
-
-                    fs.writeFileSync("src/assets/posts/postsEs.json", data)
-
-                    console.log('Post ES: ', sizeEs);
-                    callback();
-                }
-     
-            })
-        })
-    })
-
-
-
-    return 
-}
-
-
-
-getPostsES(() => {
-    getPostsEN(() => {
-
-        const resultado = sizeEn === sizeEs ? 'Bien' : 'Error';
-        console.log('Coinciden: ', resultado);
-
-
-    });
+main().catch((error) => {
+  console.error(`[fatal] ${error.message}`);
+  process.exitCode = 1;
 });

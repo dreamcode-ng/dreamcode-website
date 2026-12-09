@@ -9,7 +9,7 @@ category: innovation
 imglink: how-your-business-benefits-from-cloud-native.jpg
 ---
 
-La arquitectura de software Cloud Native representa hoy una oportunidad no sólo de agilizar y optimizar procesos para las empresas, sino de valorizar su precio en el mercado de manera exponencial. Anteriormente hablamos de lo fundamental que es [contar con servicios en la nube pare permanecer vigente en el mercado](https://www.dreamcodesoft.com/es/blog/types-of-cloud-applications-how-to-benefit-from-them), allí aprendimos que más que una alternativa, la nube debe ser una prioridad y una necesidad para los negocios con proyección a largo plazo.
+La arquitectura de software Cloud Native representa hoy una oportunidad no sólo de agilizar y optimizar procesos para las empresas, sino de valorizar su precio en el mercado de manera exponencial. Anteriormente hablamos de lo fundamental que es [contar con servicios en la nube pare permanecer vigente en el mercado](https://www.dreamcodesoft.com/es/blog/types-of-applications-in-the-cloud), allí aprendimos que más que una alternativa, la nube debe ser una prioridad y una necesidad para los negocios con proyección a largo plazo.
 
 Hoy te contaremos sobre la arquitectura que permite potencializar los servicios y conectividad en la nube para que saques el máximo provecho de ella y tu organización logre sus objetivos de TI.
 
